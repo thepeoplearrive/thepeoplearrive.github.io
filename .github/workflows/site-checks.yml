@@ -18,7 +18,8 @@ jobs:
           python3 _tests/test_site.py
           python3 _tests/test_preview.py
   rendered:
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 does not support Ubuntu 26.04, the current ubuntu-latest.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
