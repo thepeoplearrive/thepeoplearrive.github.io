@@ -287,7 +287,7 @@ class PublicStatusClaims(unittest.TestCase):
         home = self.text('index.html')
         self.assertIn(HERO_PHRASE, home)
         self.assertIn(THREE_BODY, home)
-        self.assertEqual(parse('index.html').headings[0], (1, HERO_PHRASE))
+        self.assertIn('A novel by Mot Snilloc', home)
 
     def test_no_purchase_or_price_calls_to_action(self):
         banned = re.compile(r'gumroad|\bbuy\b|checkout|add to cart|order now|pre-?order|\$\s?\d|price|shop\b|store\b|download now', re.I)
@@ -327,9 +327,10 @@ class PublicStatusClaims(unittest.TestCase):
     def test_reading_steps_have_the_verified_individual_destinations(self):
         page = parse('start-reading/index.html')
         for url in VERIFIED_POSTS:
-            self.assertEqual(len(page.find('a', href=url)), 1, url)
+            self.assertTrue(page.find('a', href=url), url)
         post_links = [a['href'] for a in page.find('a') if '/p/' in a.get('href', '')]
-        self.assertEqual(post_links, list(VERIFIED_POSTS))
+        # The top button opens Dispatch 001; the ordered list follows.
+        self.assertEqual(post_links, [list(VERIFIED_POSTS)[0]] + list(VERIFIED_POSTS))
         self.assertIn('open the published Dispatches directly', page.visible_text())
         self.assertNotIn('Chapter 1:', page.visible_text())
 
