@@ -31,12 +31,10 @@ HERO_PHRASE = 'Story is protocol.'
 THREE_BODY = ('The Adventures taught it. The Playbook holds it. '
               'The People Arrive is what happens when enough of us share it.')
 
-# Dispatches included in this bounded reading path; not the full live inventory.
-# Exact URLs/titles were opened in Chrome by the 2026-10-01 correction session.
-PUBLISHED_DISPATCHES = {'001', '002'}
+# Free Book I installments linked from this site: the prologue, then Chapter 1.
 VERIFIED_POSTS = {
-    'https://thepeoplearrive.substack.com/p/dispatch-001-the-day-the-coupons': 'The Day the Coupons Died',
-    'https://thepeoplearrive.substack.com/p/dispatch-002-the-algorithm-knows': "The Algorithm Knows You're Tired",
+    'https://thepeoplearrive.substack.com/p/they-expected-fire': 'They Expected Fire',
+    'https://thepeoplearrive.substack.com/p/the-day-the-coupons-died': 'The Day the Coupons Died',
 }
 
 # Per-page budget for local bytes a reader downloads (HTML + CSS + images + icons).
@@ -314,25 +312,17 @@ class PublicStatusClaims(unittest.TestCase):
                     self.assertIn('in development', t.lower(), f'{rel}: {body} named without status')
             self.assertNotRegex(t, r'(Human Playbook|Adventures)[^.]*\b(is|are) (published|available|out)\b')
 
-    def test_only_evidenced_dispatches_are_called_published(self):
-        t = self.text('start-reading/index.html')
-        numbers = set(re.findall(r'Dispatch (\d{3})', t))
-        self.assertTrue(numbers <= PUBLISHED_DISPATCHES, numbers)
-        self.assertEqual(t.count('Published'), len(PUBLISHED_DISPATCHES))
-        # The explicitly verified path contains 001 before 002.
-        self.assertLess(t.index('Dispatch 001'), t.index('Dispatch 002'))
-        self.assertIn('The Day the Coupons Died', t)
-        self.assertIn("The Algorithm Knows You're Tired", t)
-
-    def test_reading_steps_have_the_verified_individual_destinations(self):
+    def test_reading_path_is_prologue_then_chapter_one(self):
         page = parse('start-reading/index.html')
-        for url in VERIFIED_POSTS:
-            self.assertTrue(page.find('a', href=url), url)
-        post_links = [a['href'] for a in page.find('a') if '/p/' in a.get('href', '')]
-        # The top button opens Dispatch 001; the ordered list follows.
-        self.assertEqual(post_links, [list(VERIFIED_POSTS)[0]] + list(VERIFIED_POSTS))
-        self.assertIn('open the published Dispatches directly', page.visible_text())
-        self.assertNotIn('Chapter 1:', page.visible_text())
+        t = page.visible_text()
+        self.assertEqual(t.count('Published'), len(VERIFIED_POSTS))
+        for title in VERIFIED_POSTS.values():
+            self.assertIn(title, t)
+        self.assertLess(t.index('Prologue Published'), t.index('Chapter 1 Published'))
+        posts = [a['href'] for a in page.find('a') if '/p/' in a.get('href', '')]
+        self.assertEqual(posts, [list(VERIFIED_POSTS)[0]] + list(VERIFIED_POSTS))
+        for rel in ALL_HTML:
+            self.assertNotIn('dispatch-00', str(links(parse(rel))))
 
     def test_book_one_is_not_claimed_published(self):
         for rel in ALL_HTML:
