@@ -38,7 +38,14 @@ class PreviewSafety(unittest.TestCase):
             make_preview.main(str(target))
             for rel in make_preview.PAGES:
                 self.assertIn('Not the live site.', (target / rel).read_text(encoding='utf-8'))
-            self.assertTrue((target / 'css/site.css').is_file())
+                html = (target / rel).read_text(encoding='utf-8')
+                self.assertIn('noindex', html)
+                self.assertNotIn('srcset="/', html)
+                self.assertNotIn('src="https://thepeoplearrive.substack.com/embed"', html)
+            self.assertIn('book-club/index.html', make_preview.PAGES)
+            for asset in ('css/site.css', 'js/reader.js', 'img/crate.webp', 'img/sign.webp',
+                          'img/crate-780.webp', 'img/sign-780.webp'):
+                self.assertTrue((target / asset).is_file(), asset)
 
 
 if __name__ == '__main__':

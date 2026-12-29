@@ -4,7 +4,8 @@ Run from the repository root:  python3 _tests/check_external.py
 
 Each URL gets one GET (no forms, no signups, no cookies kept). Results are classified as:
   OK              2xx/3xx from the destination
-  BROKEN          the destination answered 4xx/5xx
+  INCONCLUSIVE    Substack returned 403 to this automated client
+  BROKEN          another 4xx/5xx response
   NETWORK-BLOCKED the request never reached the destination (proxy refusal, DNS, TLS,
                   timeout). This is a limit of the checking environment, not evidence
                   that the link is broken.
@@ -19,7 +20,7 @@ import urllib.error
 import urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-PAGES = ['index.html', 'start-reading/index.html', '404.html']
+PAGES = ['index.html', 'start-reading/index.html', 'book-club/index.html', '404.html']
 
 
 def external_urls():
@@ -42,6 +43,8 @@ def check(url):
         with urllib.request.urlopen(req, timeout=20) as resp:
             return 'OK', str(resp.status)
     except urllib.error.HTTPError as e:
+        if e.code == 403 and url.startswith('https://thepeoplearrive.substack.com/'):
+            return 'INCONCLUSIVE', 'HTTP 403 on automated check. Verify in a reader browser.'
         return 'BROKEN', f'HTTP {e.code}'
     except urllib.error.URLError as e:
         reason = e.reason
