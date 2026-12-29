@@ -20,6 +20,12 @@
     }
     if(!scene)return;
     if(!focus) {
+      // The browser makes its own jump to the scene, sometimes after this script has
+      // finished. Give the scene a margin so that jump also stops at the right place.
+      const top=scene.getBoundingClientRect().top;
+      const lead=view.id==='book-club' ? top+window.scrollY
+        : top-picker.getBoundingClientRect().top+(parseFloat(getComputedStyle(picker).scrollMarginTop)||0);
+      scene.style.scrollMarginTop=`${lead}px`;
       // First arrival: bring the scene choices into view and leave focus alone.
       if(view.id==='book-club')window.scrollTo(0,0);
       else picker.scrollIntoView({block:'start'});
