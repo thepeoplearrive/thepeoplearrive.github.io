@@ -121,13 +121,14 @@ async function keyboardWalk(page, maxTabs = 40) {
       const cs = getComputedStyle(el);
       const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map(s => parseFloat(s)); if (p.length === 4 && p[3] === 0) return null; return p.slice(0, 3); };
       const r = el.getBoundingClientRect();
-      // The outline paints just outside the element: sample what is actually rendered
-      // there (handles absolutely positioned links such as the skip link).
+      // Sample what is rendered where the outline paints. Usually that is just outside the
+      // element. With a negative offset (the skip link) it is inside, on its own background.
       const off = parseFloat(cs.outlineOffset) || 0, w = parseFloat(cs.outlineWidth) || 0;
       const sx = Math.max(0, Math.min(innerWidth - 1, r.left - off - w / 2));
       const sy = Math.max(0, Math.min(innerHeight - 1, r.top + r.height / 2));
       let bg = null;
-      let n = document.elementsFromPoint(sx, sy).find(e => e !== el && !el.contains(e)) || el.parentElement;
+      const inside = off + w / 2 < 0;
+      let n = inside ? el : document.elementsFromPoint(sx, sy).find(e => e !== el && !el.contains(e)) || el.parentElement;
       while (n && !bg) { bg = parse(getComputedStyle(n).backgroundColor); n = n.parentElement; }
       return {
         tag: el.tagName.toLowerCase(), text: (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || '').trim().replace(/\s+/g, ' ').slice(0, 60),
@@ -190,7 +191,8 @@ for (const p of pages) {
       const page = await ctx.newPage();
       await page.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
       await page.goto(base + p, { waitUntil: 'load' });
-      if (zoom === 200) await page.addStyleTag({ content: 'html{font-size:200% !important}' });
+      // The page disallows injected style sheets. Set just the root size as a reader would.
+      if (zoom === 200) await page.evaluate(() => document.documentElement.style.setProperty('font-size', '200%', 'important'));
       await page.waitForTimeout(150);
       const key = `${vp.name}${zoom === 200 ? '-text200' : ''}`;
       entry.views[key] = await inspect(page);

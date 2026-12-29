@@ -7,10 +7,10 @@ Follows every redirect hop by hand (no automatic following) and checks that:
   - http/https apex, http www and the github.io host end at https://www.thepeoplearrive.com
     with the same path and query string, in permanent (301/308) hops;
   - no hop downgrades https to http, and there are no loops;
-  - /, /start-reading/ return 200; a missing path keeps its path and returns the custom 404;
+  - /, /start-reading/ and /book-club/ return 200; a missing path keeps its path and returns the custom 404;
   - /sitemap.xml is valid XML listing canonical URLs; /robots.txt is plain text naming the
     canonical sitemap;
-  - local assets answer 200; the two Dispatch links and the signup embed answer 200 (a 403
+  - local assets answer 200; the two opening links, publication and signup embed answer 200 (a 403
     from Substack to this automated client is reported as INCONCLUSIVE, not as a failure).
 With GITHUB_TOKEN and GITHUB_REPOSITORY set (as in GitHub Actions with `pages: read`), it also
 records the Pages settings (cname, https_enforced, certificate state and domains).
@@ -36,10 +36,11 @@ UA = 'tpa-routing-check/1 (read-only)'
 PERMANENT = {301, 308}
 
 ASSETS = ['/css/site.css', '/js/site.js', '/img/tpa-title-burst-800.webp',
-          '/img/tpa-title-burst-og.jpg', '/img/favicon-64.png']
-EXTERNAL = ['https://thepeoplearrive.substack.com/p/dispatch-001-the-day-the-coupons',
-            'https://thepeoplearrive.substack.com/p/dispatch-002-the-algorithm-knows',
-            'https://thepeoplearrive.substack.com/embed']
+          '/img/tpa-title-burst-og.jpg', '/img/favicon-64.png', '/js/reader.js',
+          '/img/crate.webp', '/img/sign.webp', '/img/crate-share.jpg', '/img/sign-share.jpg']
+EXTERNAL = ['https://thepeoplearrive.substack.com/p/they-expected-fire',
+            'https://thepeoplearrive.substack.com/p/the-day-the-coupons-died',
+            'https://thepeoplearrive.substack.com/', 'https://thepeoplearrive.substack.com/embed']
 
 
 def fetch(url, max_body=200_000):
@@ -129,6 +130,8 @@ def check_body(path, hop):
         if f'Sitemap: https://{CANON}/sitemap.xml' not in text:
             out.append('robots.txt lacks canonical Sitemap line')
         return out
+    if path.startswith('/book-club/'):
+        return [] if b'Chapter 1 discussion questions' in body else ['Book club content missing']
     if path.startswith('/start-reading/'):
         return [] if b'Start reading.' in body else ['Start reading content missing']
     if path == '/' or path.startswith('/?'):
@@ -168,7 +171,7 @@ def main():
 
     started = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
     cases = []
-    paths = [('/', 200), ('/start-reading/', 200), ('/sitemap.xml', 200), ('/robots.txt', 200),
+    paths = [('/', 200), ('/start-reading/', 200), ('/book-club/', 200), ('/sitemap.xml', 200), ('/robots.txt', 200),
              ('/routing-check-missing/', 404), (f'/start-reading/?{QUERY}', 200), (f'/?{QUERY}', 200)]
     origins = [f'https://{CANON}', f'http://{CANON}', f'https://{APEX}', f'http://{APEX}',
                f'https://{GHIO}', f'http://{GHIO}']

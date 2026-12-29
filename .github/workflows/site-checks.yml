@@ -28,7 +28,9 @@ jobs:
       - name: Install Playwright Chromium
         run: npm install --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
       - name: Rendered audit
-        run: node _tests/render_audit.mjs . audit-out / /start-reading/ /no-such-page
+        run: node _tests/render_audit.mjs . audit-out / /start-reading/ /book-club/ /no-such-page
+      - name: Reader interactions
+        run: node _tests/reader_interactions.mjs .
       - uses: actions/upload-artifact@v4
         if: always()
         with:

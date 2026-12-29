@@ -13,10 +13,9 @@ import shutil
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-PAGES = ['index.html', 'start-reading/index.html', '404.html']
-BANNER = ('<div style="background:#fff3c4;color:#2b2b2b;font:600 14px/1.4 Arial,sans-serif;'
-          'padding:8px 16px;text-align:center">Review preview of a proposed change. '
-          'Not the live site. The Substack form and links may not load here.</div>')
+PAGES = ['index.html', 'start-reading/index.html', 'book-club/index.html', '404.html']
+BANNER = ('<aside class="wrap"><strong>Review preview of a proposed change.</strong> '
+          'Not the live site. The signup form is disabled here.</aside>')
 
 
 def relativize(html, depth):
@@ -31,7 +30,7 @@ def relativize(html, depth):
         if frag:
             target += '#' + frag
         return f'{attr}="{up}{target}"'
-    return re.sub(r'(href|src)="(/[^"]*)"', fix, html)
+    return re.sub(r'(href|srcset|src)="(/[^"]*)"', fix, html)
 
 
 def main(out):
@@ -47,6 +46,11 @@ def main(out):
         with open(os.path.join(ROOT, rel), encoding='utf-8') as f:
             html = f.read()
         html = relativize(html, depth)
+        # Keep the review copy out of search and prevent a live form in QA.
+        if '<meta name="robots"' not in html:
+            html = html.replace('<head>', '<head>\n<meta name="robots" content="noindex,nofollow">', 1)
+        html = re.sub(r'<iframe class="signup"[^>]*></iframe>',
+                      '<p>Signup form disabled for review.</p>', html)
         html = html.replace('<body>', '<body>\n' + BANNER, 1)
         dest = os.path.join(out, rel)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -55,7 +59,8 @@ def main(out):
     for d in ('css', 'js'):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(out, d))
     os.makedirs(os.path.join(out, 'img'))
-    for name in ('tpa-title-burst-800.webp', 'favicon-64.png', 'apple-touch-icon-180.png'):
+    for name in ('tpa-title-burst-800.webp', 'favicon-64.png', 'apple-touch-icon-180.png',
+                 'crate.webp', 'sign.webp', 'crate-780.webp', 'sign-780.webp'):
         shutil.copy(os.path.join(ROOT, 'img', name), os.path.join(out, 'img', name))
     print(f'preview written to {out}')
 
