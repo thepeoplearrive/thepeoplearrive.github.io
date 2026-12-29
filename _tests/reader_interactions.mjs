@@ -91,6 +91,25 @@ for (const scene of ['crate', 'sign']) {
   });
 }
 
+// Some browsers jump to the scene after the script's own correction has run. Holding back
+// animation frames leaves the browser's jump as the last word, every time.
+for (const [url, wanted] of [['/start-reading/#read-crate', 'choices'], ['/start-reading/#read-sign', 'choices'], ['/book-club/#guide-crate', 'top'], ['/book-club/#guide-sign', 'top']]) {
+  for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 800 }]) {
+    test(`${url} at ${viewport.width}: the browser's own jump lands in the right place`, async () => {
+      const page = await open('/', { viewport });
+      await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
+      await page.goto(base + url, { waitUntil: 'load' });
+      await settle(page);
+      if (wanted === 'top') assert.equal(await scrollY(page), 0);
+      else {
+        const top = await page.locator('.choose').evaluate(n => n.getBoundingClientRect().top);
+        assert.ok(top >= 0 && top < 100, `choices at ${top}`);
+      }
+      return page;
+    });
+  }
+}
+
 // Enter on the bottom link and on the tabs, both routes, both directions.
 for (const [url, prefix] of [['/start-reading/', 'read'], ['/book-club/', 'guide']]) {
   for (const [from, to] of [['crate', 'sign'], ['sign', 'crate']]) {
